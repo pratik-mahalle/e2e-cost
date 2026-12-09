@@ -73,6 +73,17 @@ test('churn needs history: one run is not a pattern', () => {
   assert.ok(rules(a).includes('act-truncated')); // structural problems show from the first run
 });
 
+test('an agent.act that now replays is not routed to a cheaper model, and keeps its model name', () => {
+  const step = (live) =>
+    live
+      ? { api: 'agent.act', label: 'add one item to the cart', line: 5, model: 'big', calls: 2, inTok: 8400, outTok: 180, costUsd: 0.14, actionSteps: 1, cache: { mode: 'missed', reason: 'no-entry', write: 'saved' } }
+      : { api: 'agent.act', label: 'add one item to the cart', line: 5, calls: 0, actionSteps: 1, cache: { mode: 'self-finalized', write: 'kept', replayedActions: 1, totalActions: 1 } };
+  const [first, second] = [true, false].map((live, run) => extractSteps(makeReport([{ title: 'adds an item', attempts: [[step(live)]] }], { run })));
+  const a = analyze(second, first);
+  assert.ok(!rules(a).includes('route-cheaper'));
+  assert.equal(a.topSteps[0].model, 'claude-opus-5');
+});
+
 test('steps that no longer exist drop out of the report', () => {
   const renamed = current.map((r) => (r.label.startsWith('pay with') ? { ...r, key: 'new-key', label: 'pay by card' } : r));
   const a = analyze(renamed, history);

@@ -1,4 +1,4 @@
-import type { CacheReason, CacheWrite, StepRecord } from './types.js';
+import type { CacheMode, CacheReason, CacheWrite, StepRecord } from './types.js';
 
 export interface AnalyzeOptions {
   /** How many times the suite runs per day, for the monthly projection. Default 1. */
@@ -69,6 +69,8 @@ export interface StepStats {
   avgObservationBytesPerAction: number;
   /** For `agent.act`: share of executions that were not a full replay. */
   missRate?: number;
+  /** The cache outcome of the newest execution. */
+  lastCacheMode?: CacheMode;
   reasons: Partial<Record<CacheReason, number>>;
   writes: Partial<Record<CacheWrite, number>>;
   derived: Record<string, number>;
@@ -211,7 +213,9 @@ export function stepStats(history: readonly StepRecord[]): StepStats[] {
   const out: StepStats[] = [];
   for (const [key, list] of groups) {
     // The newest record names the step: its line and model are what the user sees today.
-    const latest = list.reduce((a, b) => (b.runStartedAt >= a.runStartedAt ? b : a));
+    const latest = newest(list);
+    // A replayed run calls no model, so name the model from the newest run that did.
+    const modeled = list.filter((r) => r.model);
     const runs = new Set(list.map((r) => r.runId)).size;
     const total = list.reduce((s, r) => s + cost(r), 0);
     const calls = list.reduce((s, r) => s + r.modelCalls, 0);
@@ -225,7 +229,8 @@ export function stepStats(history: readonly StepRecord[]): StepStats[] {
       api: latest.api,
       label: latest.label,
       agent: latest.agent,
-      model: latest.model,
+      model: latest.model ?? (modeled.length ? newest(modeled).model : undefined),
+      lastCacheMode: latest.cacheMode,
       runs,
       executions: list.length,
       totalCostUsd: total,
@@ -245,7 +250,7 @@ export function stepStats(history: readonly StepRecord[]): StepStats[] {
       if (cached.length) stats.missRate = cached.filter((r) => r.cacheMode !== 'self-finalized').length / cached.length;
     }
     const missed = list.filter((r) => r.cacheDetail && r.cacheMode !== 'self-finalized');
-    if (missed.length) stats.lastMissDetail = missed.reduce((a, b) => (b.runStartedAt >= a.runStartedAt ? b : a)).cacheDetail;
+    if (missed.length) stats.lastMissDetail = newest(missed).cacheDetail;
     for (const r of list) {
       inc(stats.reasons, r.cacheReason);
       inc(stats.writes, r.cacheWrite);
@@ -255,6 +260,10 @@ export function stepStats(history: readonly StepRecord[]): StepStats[] {
     out.push(stats);
   }
   return out.sort((a, b) => b.avgCostPerRunUsd - a.avgCostPerRunUsd);
+}
+
+function newest(records: readonly StepRecord[]): StepRecord {
+  return records.reduce((a, b) => (b.runStartedAt >= a.runStartedAt ? b : a));
 }
 
 function where(s: StepStats): string {
@@ -426,7 +435,9 @@ export function recommend(
       continue;
     }
 
-    if (s.avgCostPerCallUsd >= options.expensiveCallUsd && s.passRate >= 0.9 && s.avgCallsPerExecution <= 6) {
+    // An agent.act that replays calls no model, so a cheaper one would save nothing.
+    const replays = isAct(s.api) && s.lastCacheMode === 'self-finalized';
+    if (!replays && s.avgCostPerCallUsd >= options.expensiveCallUsd && s.passRate >= 0.9 && s.avgCallsPerExecution <= 6) {
       add({
         rule: 'route-cheaper',
         title: `${name} pays $${s.avgCostPerCallUsd.toFixed(3)} per model call on ${s.model ?? 'its model'}`,

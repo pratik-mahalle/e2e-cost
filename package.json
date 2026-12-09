@@ -1,6 +1,6 @@
 {
   "name": "e2e-cost",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "description": "Cost and replay-cache analytics reporter for the e2e testing framework: token spend per test and step, cache leaks, and fixes ranked by savings.",
   "type": "module",
   "license": "Apache-2.0",
