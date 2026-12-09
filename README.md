@@ -1,24 +1,35 @@
 # e2e-cost
 
+[![npm](https://img.shields.io/npm/v/e2e-cost)](https://www.npmjs.com/package/e2e-cost)
+[![CI](https://github.com/pratik-mahalle/e2e-cost/actions/workflows/ci.yml/badge.svg)](https://github.com/pratik-mahalle/e2e-cost/actions/workflows/ci.yml)
+[![License: Apache-2.0](https://img.shields.io/badge/license-Apache--2.0-blue)](LICENSE)
+
 **See where your AI test budget leaks, and what fixing each leak would save.**
 
 A reporter for [e2e](https://e2e.com), the agentic end-to-end test runner. It reads the per-step model usage and replay-cache data e2e already records, keeps a history across runs, and ranks concrete fixes by monthly savings.
 
-<sub>Terminal summary for the five-run scenario in `test/fixtures.mjs`. Full report: [examples/sample-cost-report.md](examples/sample-cost-report.md).</sub>
+![Bar chart of monthly AI cost per agent step. import contacts.csv: $558, all of it saved by the fix. pay with the test card: $223, $179 saved. invoice preview assert: $72. cheapest departure: $18. close banner: $3.60, all saved. $741 of the projected $931 a month is fixable.](https://raw.githubusercontent.com/pratik-mahalle/e2e-cost/main/docs/cost-by-step.svg)
 
-```text
- Test Files  5 passed (5)
-      Tests  5 passed (5)
+<details>
+<summary>The numbers behind the chart</summary>
 
-Cost report  .e2e/cost-report.md
-    AI cost  $1.03 this run · ~$931/month at 30/day
- Act replay  20% replayed (1/5 agent.act steps)
-   Top leak  agent.act("import contacts.csv and map every column") can never replay… (save ~$558/mo) tests/import.e2e.ts:6
-```
+From the five-run scenario in `test/fixtures.mjs`, projected at 30 runs a day. Full report: [examples/sample-cost-report.md](examples/sample-cost-report.md).
 
-e2e's replay cache makes a passing `agent.act` free on later runs. When a step keeps missing the cache, it costs money on every run, and nothing tells you which step, why, or what to change. `e2e-cost` does.
+| Step | Costs / month | Fix saves / month | Finding |
+| --- | ---: | ---: | --- |
+| `agent.act` import contacts.csv and map every column | $558 | $558 | `act-truncated`: split the goal |
+| `agent.act` pay with the test card 4242 4242 4242 4242 | $223 | $179 | `act-churn`: label the control replay can't find |
+| `agent.assert` the invoice preview shows a prorated amount | $72 | not estimated | `route-cheaper`: pin it to a cheaper model |
+| `agent.act` pick the cheapest departure next Tuesday | $18 | not estimated | `dense-screen`, `act-gap` |
+| `agent.act` close any banner on the page | $3.60 | $3.60 | `act-no-change`: fold it into the next goal |
 
-## Install
+</details>
+
+## Why
+
+e2e's replay cache makes a passing `agent.act` free on later runs. When a step keeps missing the cache, it calls the model on every run, and nothing tells you which step, why, or what to change. `e2e-cost` does, and it puts a monthly dollar figure on each answer so you fix the expensive ones first.
+
+## Quick start
 
 ```bash
 npm install -D e2e-cost
@@ -35,7 +46,19 @@ export default defineConfig({
 });
 ```
 
-Each run then writes `.e2e/cost-report.md`, `.e2e/cost-report.json`, and appends to `.e2e/cost-history.jsonl`.
+Run your tests as usual with `npx e2e run`. Each run prints a summary, writes `.e2e/cost-report.md` and `.e2e/cost-report.json`, and appends to `.e2e/cost-history.jsonl`:
+
+```text
+ Test Files  5 passed (5)
+      Tests  5 passed (5)
+
+Cost report  .e2e/cost-report.md
+    AI cost  $1.03 this run · ~$931/month at 30/day
+ Act replay  20% replayed (1/5 agent.act steps)
+   Top leak  agent.act("import contacts.csv and map every column") can never replay… (save ~$558/mo) tests/import.e2e.ts:6
+```
+
+Patterns such as cache churn need history, so the report gets sharper from the third run on.
 
 ## What it finds
 
@@ -54,17 +77,17 @@ Every rule maps to a cache outcome or cost signal e2e records, and its fix follo
 | `route-cheaper` | A step that passes reliably pays ≥$0.05 per model call | Pin it to a cheaper agent or judge model |
 | `dense-screen` | ≥48 KiB of screen snapshot per action (date grids, big tables) | Drive the widget with a locator or tool |
 | `retry-spend` | ≥15% of the run's cost went to retries, which run live | Fix flakes, lower retries |
-| `unpriced` | A model e2e has no price for | Pass `pricing` |
+| `unpriced` | A step has no cost from e2e and no `pricing` entry | Pass `pricing` |
 
-Every finding names the file and line, what the step costs per month, and, where the fix removes the model calls, what it saves.
+Every finding names the file and line and what the step costs per month. Where the fix removes the model calls, it also says what the fix saves.
 
 ## Options
 
 ```ts
 costReporter({
   runsPerDay: 30,          // for the monthly projection (default 1)
-  pricing: {               // USD per million tokens; overrides e2e's estimate
-    'anthropic/claude-opus-5': { input: 15, output: 75, cachedInput: 1.5 },
+  pricing: {               // USD per million tokens; wins over e2e's estimate
+    'claude-sonnet-5-5': { input: 2, cachedInput: 0.1, output: 10 },
   },
   budgetUsd: 2,            // adds an "Over budget" row when a run costs more
   history: '.e2e/cost-history.jsonl', // or false
@@ -75,7 +98,14 @@ costReporter({
 });
 ```
 
-Models served locally (`endpoint: 'local'`) count as free.
+### How each step is priced
+
+1. A `pricing` entry for its model, keyed by the model ID (`claude-sonnet-5-5`) or by `provider/model` as e2e records it (`anthropic.messages/claude-sonnet-5-5`). `cachedInput` prices prompt-cache reads and defaults to `input`.
+2. Otherwise, the cost estimate e2e wrote into `report.json`.
+3. Otherwise, $0 for models served locally (`endpoint: 'local'`).
+4. Otherwise, the step is unpriced: its tokens still count, its cost is left out of every total, and an `unpriced` finding asks you to add a price.
+
+If e2e writes no cost estimate for the model you call directly, add it to `pricing` with the per-million-token prices from your provider's pricing page.
 
 ## CLI
 
@@ -107,6 +137,11 @@ e2e's `report.json` (schema `report-1`) records, for each agent step, the model'
 
 It uses only e2e's public reporter interface and report schema. It doesn't patch e2e.
 
+## Requirements
+
+- Node `^22.22.3 || >=24.8.0` (the same as e2e)
+- `e2e >=0.26.0 <1`
+
 ## Develop
 
 ```bash
@@ -114,10 +149,10 @@ npm install
 npm test        # builds, then runs node:test
 ```
 
-Test fixtures start from a report written by a real e2e run. Agent-step data is added on top, and every fixture is validated against e2e's own `report-v1` schema. `test/fixtures/real-agent-report.json` comes from a real run with a live `agent.act` whose replay broke. `examples/smoke` reproduces that run with a scripted mock model, so it needs no API key.
+Test fixtures start from a report written by a real e2e run. Agent-step data is added on top, and every fixture is validated against e2e's own `report-v1` schema. `test/fixtures/real-agent-report.json` comes from a real run with a live `agent.act` whose replay broke.
 
-Requires Node `^22.22.3 || >=24.8.0` (the same as e2e) and `e2e >=0.26`.
+To see the reporter inside a real e2e run without an API key, use `examples/smoke`: a one-page shop, an `agent.act` step and a scripted mock model.
 
 ## License
 
-Apache-2.0
+[Apache-2.0](LICENSE)

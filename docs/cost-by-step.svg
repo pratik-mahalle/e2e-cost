@@ -1,0 +1,34 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="760" height="394" viewBox="0 0 760 394" role="img" aria-labelledby="title desc">
+<title id="title">Monthly AI cost per agent step, and what each fix saves</title>
+<desc id="desc">import contacts.csv and map every column: $558 a month, fix saves $558; pay with the test card 4242 4242 4242 4242: $223 a month, fix saves $179; the invoice preview shows a prorated amount: $72 a month, fix saves not estimated; pick the cheapest departure next Tuesday: $18 a month, fix saves not estimated; close any banner on the page: $3.60 a month, fix saves $3.60.</desc>
+<style>
+  text { font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Helvetica, Arial, sans-serif; font-size: 13px; }
+  .t1 { fill: #1f2328; } .t2 { fill: #59636e; font-size: 12px; }
+  .h { font-size: 17px; font-weight: 600; } .num { font-variant-numeric: tabular-nums; font-weight: 600; }
+  .save { fill: #257de0; } .rest { fill: #f47230; } .rule { stroke: #d1d9e0; }
+  @media (prefers-color-scheme: dark) {
+    .t1 { fill: #f0f6fc; } .t2 { fill: #9198a1; }
+    .save { fill: #338ced; } .rest { fill: #e76624; } .rule { stroke: #3d444d; }
+  }
+</style>
+  <text x="24" y="30" class="t1 h">Where a month of AI test spend goes</text>
+  <text x="24" y="53" class="t2" style="font-size:13px">$741 of the projected $931/month is fixable · cost per agent step at 30 runs/day</text>
+  <rect class="save" x="24" y="70" width="12" height="12" rx="2"/><text x="42" y="80" class="t1">Saved by the suggested fix</text>
+  <rect class="rest" x="234" y="70" width="12" height="12" rx="2"/><text x="252" y="80" class="t1">Still costs, or saving not estimated</text>
+  <line class="rule" x1="23.5" x2="23.5" y1="118" y2="378" stroke-width="1"/>
+  <text x="24" y="112" class="t1">import contacts.csv and map every column<tspan class="t2" dx="10">agent.act · recording truncated</tspan></text>
+  <path class="save" d="M24 122h596a4 4 0 0 1 4 4v12a4 4 0 0 1 -4 4h-596z"/>
+  <text x="632" y="137" class="t1 num">$558/mo</text>
+  <text x="24" y="170" class="t1">pay with the test card 4242 4242 4242 4242<tspan class="t2" dx="10">agent.act · misses the cache 80% of runs</tspan></text>
+  <rect class="save" x="24" y="180" width="192.47" height="20"/><path class="rest" d="M218.47 180h41.31a4 4 0 0 1 4 4v12a4 4 0 0 1 -4 4h-41.31z"/>
+  <text x="271.78" y="195" class="t1 num">$223/mo</text>
+  <text x="24" y="228" class="t1">the invoice preview shows a prorated amount<tspan class="t2" dx="10">agent.assert · could run on a cheaper model</tspan></text>
+  <path class="rest" d="M24 238h73.42a4 4 0 0 1 4 4v12a4 4 0 0 1 -4 4h-73.42z"/>
+  <text x="109.42" y="253" class="t1 num">$72/mo</text>
+  <text x="24" y="286" class="t1">pick the cheapest departure next Tuesday<tspan class="t2" dx="10">agent.act · dense screen, replay gap</tspan></text>
+  <path class="rest" d="M24 296h15.35a4 4 0 0 1 4 4v12a4 4 0 0 1 -4 4h-15.35z"/>
+  <text x="51.35" y="311" class="t1 num">$18/mo</text>
+  <text x="24" y="344" class="t1">close any banner on the page<tspan class="t2" dx="10">agent.act · never saved to the cache</tspan></text>
+  <path class="save" d="M24 354h1.94a1.94 1.94 0 0 1 1.94 1.94v16.13a1.94 1.94 0 0 1 -1.94 1.94h-1.94z"/>
+  <text x="35.87" y="369" class="t1 num">$3.60/mo</text>
+</svg>
