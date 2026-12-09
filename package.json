@@ -4,6 +4,15 @@
   "description": "Cost and replay-cache analytics reporter for the e2e testing framework: token spend per test and step, cache leaks, and fixes ranked by savings.",
   "type": "module",
   "license": "Apache-2.0",
+  "author": "Pratik Mahalle",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/pratik-mahalle/e2e-cost.git"
+  },
+  "homepage": "https://github.com/pratik-mahalle/e2e-cost#readme",
+  "bugs": {
+    "url": "https://github.com/pratik-mahalle/e2e-cost/issues"
+  },
   "keywords": [
     "e2e",
     "e2e-reporter",
@@ -23,7 +32,8 @@
   },
   "files": [
     "dist",
-    "README.md"
+    "README.md",
+    "LICENSE"
   ],
   "engines": {
     "node": "^22.22.3 || >=24.8.0"
@@ -31,7 +41,8 @@
   "scripts": {
     "build": "tsc -p tsconfig.json",
     "test": "npm run build && node --test test/*.test.mjs",
-    "typecheck": "tsc -p tsconfig.json --noEmit"
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "prepublishOnly": "npm test"
   },
   "peerDependencies": {
     "e2e": ">=0.26.0 <1"
@@ -42,5 +53,9 @@
     "ajv-formats": "^3.0.1",
     "e2e": "^0.26.1",
     "typescript": "^5.9.3"
+  },
+  "publishConfig": {
+    "access": "public",
+    "provenance": true
   }
 }
