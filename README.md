@@ -87,7 +87,7 @@ Every finding names the file and line and what the step costs per month. Where t
 costReporter({
   runsPerDay: 30,          // for the monthly projection (default 1)
   pricing: {               // USD per million tokens; wins over e2e's estimate
-    'claude-sonnet-5-5': { input: 2, cachedInput: 0.1, output: 10 },
+    'claude-sonnet-5-5': { input: 2, cachedInput: 0.1, cacheWrite: 2.5, output: 10 },
   },
   budgetUsd: 2,            // adds an "Over budget" row when a run costs more
   history: '.e2e/cost-history.jsonl', // or false
@@ -100,7 +100,7 @@ costReporter({
 
 ### How each step is priced
 
-1. A `pricing` entry for its model, keyed by the model ID (`claude-sonnet-5-5`) or by `provider/model` as e2e records it (`anthropic.messages/claude-sonnet-5-5`). `cachedInput` prices prompt-cache reads and defaults to `input`.
+1. A `pricing` entry for its model, keyed by the model ID (`claude-sonnet-5-5`) or by `provider/model` as e2e records it (`anthropic.messages/claude-sonnet-5-5`). `cachedInput` prices prompt-cache reads and `cacheWrite` prices prompt-cache writes; both default to `input`. Anthropic bills cache writes at 1.25× input (2× for a 1-hour cache), so set `cacheWrite` for Claude models or their cost comes out low.
 2. Otherwise, the cost estimate e2e wrote into `report.json`.
 3. Otherwise, $0 for models served locally (`endpoint: 'local'`).
 4. Otherwise, the step is unpriced: its tokens still count, its cost is left out of every total, and an `unpriced` finding asks you to add a price.

@@ -106,6 +106,19 @@ test('pricing overrides e2e estimates and prices unknown models', () => {
   assert.ok(rules(analyze([unpriced], [])).includes('unpriced'));
 });
 
+test('pricing bills prompt-cache writes at cacheWrite, and at input when it is unset', () => {
+  // Token counts from a real two-call agent.act run on claude-sonnet-5-5.
+  const report = makeReport(
+    [{ title: 't', attempts: [[{ api: 'agent.act', label: 'x', model: 'big', calls: 2, inTok: 20371, outTok: 144, cacheReadTokens: 10111, cacheWriteTokens: 10111 }]] }],
+    { run: 9 },
+  );
+  const price = { input: 2, cachedInput: 0.1, output: 10 };
+  const [withWrite] = extractSteps(report, { 'claude-opus-5': { ...price, cacheWrite: 2.5 } });
+  assert.ok(Math.abs(withWrite.costUsd - (149 * 2 + 10111 * 0.1 + 10111 * 2.5 + 144 * 10) / 1e6) < 1e-12);
+  const [withoutWrite] = extractSteps(report, { 'claude-opus-5': price });
+  assert.ok(Math.abs(withoutWrite.costUsd - 0.0229711) < 1e-12);
+});
+
 test('retry spend is flagged when retries are a big share of the run', () => {
   const step = { api: 'agent.act', label: 'flaky', model: 'big', calls: 2, inTok: 1000, outTok: 10, costUsd: 0.2, cache: { mode: 'missed', reason: 'retry', write: 'saved' } };
   const report = makeReport([{ title: 't', attempts: [[step], [step]] }], { run: 7 });

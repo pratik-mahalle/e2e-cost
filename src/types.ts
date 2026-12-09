@@ -178,6 +178,8 @@ export interface ModelPrice {
   output: number;
   /** Price of prompt-cache reads; defaults to `input`. */
   cachedInput?: number;
+  /** Price of prompt-cache writes; defaults to `input`. Anthropic bills 1.25× input for 5-minute writes. */
+  cacheWrite?: number;
 }
 
 /** Keyed by `provider/model` or bare `model`. */

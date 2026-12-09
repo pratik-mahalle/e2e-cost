@@ -72,6 +72,7 @@ function agentStep(spec, index, startedAt, seed) {
       inputTokens: spec.inTok ?? 0,
       outputTokens: spec.outTok ?? 0,
       ...(spec.cacheReadTokens !== undefined ? { cacheReadTokens: spec.cacheReadTokens } : {}),
+      ...(spec.cacheWriteTokens !== undefined ? { cacheWriteTokens: spec.cacheWriteTokens } : {}),
       ...(spec.costUsd !== undefined ? { estimatedCostUsd: spec.costUsd } : {}),
     };
   }

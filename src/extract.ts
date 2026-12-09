@@ -20,10 +20,16 @@ export function priceFor(model: StepModel, pricing: Pricing | undefined): number
   if (!pricing) return undefined;
   const price = pricing[`${model.provider}/${model.model}`] ?? pricing[model.model];
   if (!price) return undefined;
+  // e2e's inputTokens is the total: fresh input plus prompt-cache reads and writes.
   const cached = Math.min(model.cacheReadTokens ?? 0, model.inputTokens);
-  const fresh = model.inputTokens - cached;
+  const written = Math.min(model.cacheWriteTokens ?? 0, model.inputTokens - cached);
+  const fresh = model.inputTokens - cached - written;
   return (
-    (fresh * price.input + cached * (price.cachedInput ?? price.input) + model.outputTokens * price.output) / 1_000_000
+    (fresh * price.input +
+      cached * (price.cachedInput ?? price.input) +
+      written * (price.cacheWrite ?? price.input) +
+      model.outputTokens * price.output) /
+    1_000_000
   );
 }
 
