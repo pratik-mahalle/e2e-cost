@@ -1,0 +1,6 @@
+node_modules/
+dist/
+.e2e/
+examples/*/node_modules/
+examples/*/.e2e/
+examples/*/mock-log.jsonl

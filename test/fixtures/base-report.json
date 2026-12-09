@@ -1,0 +1,213 @@
+{
+  "schemaVersion": "report-1",
+  "run": {
+    "id": "01a25b70-3fcd-762e-814a-3c342d36868c",
+    "specVersion": "0.1",
+    "runner": {
+      "name": "e2e",
+      "version": "0.26.1"
+    },
+    "status": "passed",
+    "exitCode": 0,
+    "startedAt": "2026-12-09T15:33:32.885Z",
+    "finishedAt": "2026-12-09T15:33:34.558Z",
+    "durationMs": 1673,
+    "project": {
+      "id": "e2e-cost-sandbox",
+      "configDigest": "ab71b8f5a0e0494da502c5f020f48dc8b4ae01a6abaffb6bacff1aeb1b6f6f05"
+    },
+    "environment": {
+      "ci": false,
+      "trustNoticeShown": false,
+      "os": "linux 6.18.44-fc-v1422",
+      "arch": "x64",
+      "runtime": "node v22.23.5"
+    },
+    "targets": [
+      {
+        "id": "web",
+        "index": 0,
+        "platform": "web",
+        "baseOrigin": "http://localhost:4173",
+        "environment": "test",
+        "engine": {
+          "name": "web",
+          "version": "0.17.2",
+          "spiVersion": 1
+        },
+        "capabilities": [
+          "actions",
+          "artifacts",
+          "browser",
+          "computed-style",
+          "keyboard",
+          "location",
+          "observation",
+          "pointer",
+          "state",
+          "viewport-intersection"
+        ],
+        "artifactCapabilities": [
+          "screenshot",
+          "video"
+        ],
+        "stateCapability": true
+      }
+    ],
+    "serialGroups": [],
+    "results": [
+      {
+        "id": "b089f4ef89525ae9f6a51d6feb61c06178a5ffa66d699b3167d86cf689da3020",
+        "testId": "tests/cart.e2e.ts::adds%20an%20item",
+        "kind": "test",
+        "declarationIndex": 0,
+        "titlePath": [
+          "adds an item"
+        ],
+        "file": "tests/cart.e2e.ts",
+        "source": {
+          "file": "tests/cart.e2e.ts",
+          "line": 3,
+          "column": 1
+        },
+        "targetId": "web",
+        "platform": "web",
+        "agent": "default",
+        "repeat": 0,
+        "tags": [],
+        "selected": true,
+        "status": "passed",
+        "attempts": [
+          {
+            "id": "01a25b70-428f-76e4-a011-ea787a6f5ff0",
+            "index": 0,
+            "status": "passed",
+            "startedAt": "2026-12-09T15:33:33.456Z",
+            "durationMs": 1060,
+            "artifacts": [],
+            "secondaryErrors": [],
+            "cleanup": "complete",
+            "environment": {
+              "browser": "chromium 158.0.8127.88",
+              "user agent": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/158.0.0.0 Safari/537.36"
+            },
+            "steps": [
+              {
+                "id": "01a25b70-428f-76e4-a011-ea787a6f5ff0:0",
+                "index": 0,
+                "kind": "app",
+                "api": "app.open",
+                "label": "/",
+                "status": "passed",
+                "startedAt": "2026-12-09T15:33:33.940Z",
+                "durationMs": 216,
+                "events": [],
+                "artifacts": [],
+                "screen": {
+                  "location": "http://localhost:4173/",
+                  "nodes": 4,
+                  "changes": []
+                },
+                "source": {
+                  "file": "tests/cart.e2e.ts",
+                  "line": 4,
+                  "column": 13
+                }
+              },
+              {
+                "id": "01a25b70-428f-76e4-a011-ea787a6f5ff0:1",
+                "index": 1,
+                "kind": "locator",
+                "api": "locator.tap",
+                "label": "getByRole(\"button\", name: \"Add to cart\")",
+                "status": "passed",
+                "startedAt": "2026-12-09T15:33:34.158Z",
+                "durationMs": 326,
+                "events": [
+                  {
+                    "kind": "engine",
+                    "name": "tap",
+                    "startedAt": "2026-12-09T15:33:34.159Z",
+                    "durationMs": 325,
+                    "status": "passed",
+                    "detail": "tap button \"Add to cart\""
+                  }
+                ],
+                "artifacts": [],
+                "screen": {
+                  "location": "http://localhost:4173/",
+                  "nodes": 4,
+                  "since": 0,
+                  "changes": [
+                    "changed status \"1 item\" (was: status \"0 items\")"
+                  ]
+                },
+                "source": {
+                  "file": "tests/cart.e2e.ts",
+                  "line": 5,
+                  "column": 61
+                }
+              },
+              {
+                "id": "01a25b70-428f-76e4-a011-ea787a6f5ff0:2",
+                "index": 2,
+                "kind": "assertion",
+                "api": "expect.toHaveText",
+                "label": "getByRole(\"status\")",
+                "status": "passed",
+                "startedAt": "2026-12-09T15:33:34.486Z",
+                "durationMs": 10,
+                "events": [
+                  {
+                    "kind": "poll",
+                    "name": "expect",
+                    "startedAt": "2026-12-09T15:33:34.486Z",
+                    "durationMs": 10,
+                    "status": "passed",
+                    "count": 1
+                  }
+                ],
+                "artifacts": [],
+                "source": {
+                  "file": "tests/cart.e2e.ts",
+                  "line": 6,
+                  "column": 44
+                }
+              }
+            ]
+          }
+        ]
+      }
+    ],
+    "errors": [],
+    "summary": {
+      "discovered": 1,
+      "selected": 1,
+      "executed": 1,
+      "passed": 1,
+      "failed": 0,
+      "interrupted": 0,
+      "flaky": 0,
+      "skipped": 0
+    },
+    "limits": {
+      "maxAgentContextBytes": 16384,
+      "maxLedgerBytes": 8192,
+      "maxObservationBytes": 262144,
+      "maxEventsPerStep": 1000,
+      "maxModelTokensPerCall": 64000
+    },
+    "usage": {
+      "discoveredResults": 1,
+      "maxAgentContextBytes": 0,
+      "maxLedgerBytes": 0,
+      "maxObservationBytes": 0,
+      "artifactBytes": 0,
+      "downloads": 0,
+      "events": 2,
+      "modelTokens": 0,
+      "maxModelCallsInStep": 0,
+      "maxActionStepsInStep": 0
+    }
+  }
+}

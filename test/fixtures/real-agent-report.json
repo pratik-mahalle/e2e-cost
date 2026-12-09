@@ -1,0 +1,402 @@
+{
+  "schemaVersion": "report-1",
+  "run": {
+    "id": "01a25b76-f7ad-7314-a92d-1f0e8c184c28",
+    "specVersion": "0.1",
+    "runner": {
+      "name": "e2e",
+      "version": "0.26.1"
+    },
+    "status": "passed",
+    "exitCode": 0,
+    "startedAt": "2026-12-09T15:40:53.169Z",
+    "finishedAt": "2026-12-09T15:41:09.297Z",
+    "durationMs": 16128,
+    "project": {
+      "id": "e2e-cost-sandbox",
+      "configDigest": "6d74ee3637d35a40197e6d812c2a10428a3259064f46f8a6d941cb566f93ab32"
+    },
+    "environment": {
+      "ci": false,
+      "trustNoticeShown": false,
+      "os": "linux 6.18.44-fc-v1422",
+      "arch": "x64",
+      "runtime": "node v22.23.5"
+    },
+    "targets": [
+      {
+        "id": "web",
+        "index": 0,
+        "platform": "web",
+        "baseOrigin": "http://localhost:4173",
+        "environment": "test",
+        "engine": {
+          "name": "web",
+          "version": "0.17.2",
+          "spiVersion": 1
+        },
+        "capabilities": [
+          "actions",
+          "artifacts",
+          "browser",
+          "computed-style",
+          "keyboard",
+          "location",
+          "observation",
+          "pointer",
+          "state",
+          "viewport-intersection"
+        ],
+        "artifactCapabilities": [
+          "screenshot",
+          "video"
+        ],
+        "stateCapability": true
+      }
+    ],
+    "serialGroups": [],
+    "results": [
+      {
+        "id": "d360cb7282cc9e9814fede903a39c49e83e9fe3fcbb3930d7504a8e8bb01a10b",
+        "testId": "tests/agent.e2e.ts::adds%20an%20item%20with%20the%20agent",
+        "kind": "test",
+        "declarationIndex": 0,
+        "titlePath": [
+          "adds an item with the agent"
+        ],
+        "file": "tests/agent.e2e.ts",
+        "source": {
+          "file": "tests/agent.e2e.ts",
+          "line": 3,
+          "column": 1
+        },
+        "targetId": "web",
+        "platform": "web",
+        "agent": "default",
+        "repeat": 0,
+        "tags": [],
+        "selected": true,
+        "status": "passed",
+        "attempts": [
+          {
+            "id": "01a25b76-f9d8-7420-9f66-66f19857c4e6",
+            "index": 0,
+            "status": "passed",
+            "startedAt": "2026-12-09T15:40:53.593Z",
+            "durationMs": 15664,
+            "artifacts": [],
+            "secondaryErrors": [],
+            "cleanup": "complete",
+            "environment": {
+              "browser": "chromium 158.0.8127.88",
+              "user agent": "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) HeadlessChrome/158.0.0.0 Safari/537.36"
+            },
+            "steps": [
+              {
+                "id": "01a25b76-f9d8-7420-9f66-66f19857c4e6:0",
+                "index": 0,
+                "kind": "app",
+                "api": "app.open",
+                "label": "/",
+                "status": "passed",
+                "startedAt": "2026-12-09T15:40:54.011Z",
+                "durationMs": 143,
+                "events": [],
+                "artifacts": [],
+                "screen": {
+                  "location": "http://localhost:4173/",
+                  "nodes": 4,
+                  "changes": []
+                },
+                "source": {
+                  "file": "tests/agent.e2e.ts",
+                  "line": 4,
+                  "column": 13
+                }
+              },
+              {
+                "id": "01a25b76-f9d8-7420-9f66-66f19857c4e6:1",
+                "index": 1,
+                "kind": "agent",
+                "api": "agent.act",
+                "label": "add one item to the cart",
+                "status": "passed",
+                "startedAt": "2026-12-09T15:40:54.156Z",
+                "durationMs": 15066,
+                "events": [
+                  {
+                    "kind": "observation",
+                    "startedAt": "2026-12-09T15:40:54.161Z",
+                    "durationMs": 132,
+                    "status": "passed",
+                    "bytes": 79,
+                    "count": 4
+                  },
+                  {
+                    "kind": "observation",
+                    "startedAt": "2026-12-09T15:40:54.397Z",
+                    "durationMs": 25,
+                    "status": "passed",
+                    "bytes": 79,
+                    "count": 4
+                  },
+                  {
+                    "kind": "observation",
+                    "startedAt": "2026-12-09T15:40:54.723Z",
+                    "durationMs": 23,
+                    "status": "passed",
+                    "bytes": 79,
+                    "count": 4
+                  },
+                  {
+                    "kind": "observation",
+                    "startedAt": "2026-12-09T15:40:55.347Z",
+                    "durationMs": 19,
+                    "status": "passed",
+                    "bytes": 79,
+                    "count": 4
+                  },
+                  {
+                    "kind": "observation",
+                    "startedAt": "2026-12-09T15:40:56.367Z",
+                    "durationMs": 43,
+                    "status": "passed",
+                    "bytes": 79,
+                    "count": 4
+                  },
+                  {
+                    "kind": "observation",
+                    "startedAt": "2026-12-09T15:40:59.411Z",
+                    "durationMs": 32,
+                    "status": "passed",
+                    "bytes": 79,
+                    "count": 4
+                  },
+                  {
+                    "kind": "observation",
+                    "startedAt": "2026-12-09T15:41:02.443Z",
+                    "durationMs": 22,
+                    "status": "passed",
+                    "bytes": 79,
+                    "count": 4
+                  },
+                  {
+                    "kind": "observation",
+                    "startedAt": "2026-12-09T15:41:05.467Z",
+                    "durationMs": 18,
+                    "status": "passed",
+                    "bytes": 79,
+                    "count": 4
+                  },
+                  {
+                    "kind": "observation",
+                    "startedAt": "2026-12-09T15:41:08.485Z",
+                    "durationMs": 28,
+                    "status": "passed",
+                    "bytes": 79,
+                    "count": 4
+                  },
+                  {
+                    "kind": "engine",
+                    "startedAt": "2026-12-09T15:41:08.669Z",
+                    "durationMs": 293,
+                    "status": "passed",
+                    "name": "tap",
+                    "detail": "tap button \"Add item\""
+                  },
+                  {
+                    "kind": "observation",
+                    "startedAt": "2026-12-09T15:41:08.963Z",
+                    "durationMs": 125,
+                    "status": "passed",
+                    "bytes": 88,
+                    "count": 4
+                  },
+                  {
+                    "kind": "model",
+                    "startedAt": "2026-12-09T15:41:08.664Z",
+                    "durationMs": 426,
+                    "status": "passed",
+                    "name": "executor",
+                    "count": 4290,
+                    "inputTokens": 4200,
+                    "outputTokens": 90
+                  },
+                  {
+                    "kind": "model",
+                    "startedAt": "2026-12-09T15:41:09.094Z",
+                    "durationMs": 2,
+                    "status": "passed",
+                    "name": "executor",
+                    "count": 4290,
+                    "inputTokens": 4200,
+                    "outputTokens": 90
+                  },
+                  {
+                    "kind": "observation",
+                    "startedAt": "2026-12-09T15:41:09.097Z",
+                    "durationMs": 121,
+                    "status": "passed",
+                    "bytes": 88,
+                    "count": 4
+                  }
+                ],
+                "agent": "default",
+                "artifacts": [],
+                "metrics": {
+                  "modelCalls": 2,
+                  "actionSteps": 1,
+                  "observationBytes": 88,
+                  "contextBytes": 0,
+                  "ledgerBytes": 23
+                },
+                "model": {
+                  "provider": "anthropic",
+                  "model": "claude-opus-5",
+                  "endpoint": "provider-default",
+                  "adapterVersion": "executor/e2e-default-agent@2",
+                  "policyVersion": "e2e-default-agent/2",
+                  "calls": 2,
+                  "tokenAccounting": "provider",
+                  "inputTokens": 8400,
+                  "outputTokens": 180,
+                  "peakTokensPerCall": 4290,
+                  "cacheReadTokens": 0,
+                  "cacheWriteTokens": 0
+                },
+                "cache": {
+                  "mode": "missed",
+                  "reason": "target-not-found",
+                  "replayedActions": 0,
+                  "totalActions": 1,
+                  "entry": "97b7b109e20e7f990907a5e728e7fa4600e929c31ee441f248f1f593d6321198",
+                  "detail": "at action 1 of 1, tap button \"Put in cart\"",
+                  "recordedBy": {
+                    "provider": "anthropic",
+                    "model": "claude-opus-5"
+                  },
+                  "write": "saved"
+                },
+                "observationRevision": "b14",
+                "explanation": "Tapped Add to cart; the status shows 1 item.",
+                "turns": [
+                  {
+                    "index": 1,
+                    "calls": [
+                      "tap({\"target\":\"n3\"})"
+                    ],
+                    "outcome": "[tap] Tapped #n3.\n\nScreen changes since revision b10 (now revision b12, path /, 4 nodes): 1 changed. Every node not listed as removed is still on screen under the id you have.\nchanged #n4 status \"1 item\" (was: #n4 status \"0 items\")"
+                  },
+                  {
+                    "index": 2,
+                    "calls": [
+                      "complete_step({\"status\":\"passed\",\"summary\":\"Tapped Add to cart; the status shows 1 item.\"})"
+                    ],
+                    "outcome": "[complete_step] Step concluded."
+                  }
+                ],
+                "screen": {
+                  "location": "http://localhost:4173/",
+                  "nodes": 4,
+                  "since": 0,
+                  "changes": [
+                    "changed status \"1 item\" (was: status \"0 items\")"
+                  ]
+                },
+                "source": {
+                  "file": "tests/agent.e2e.ts",
+                  "line": 5,
+                  "column": 15
+                }
+              },
+              {
+                "id": "01a25b76-f9d8-7420-9f66-66f19857c4e6:2",
+                "index": 2,
+                "kind": "assertion",
+                "api": "expect.toHaveText",
+                "label": "getByRole(\"status\")",
+                "status": "passed",
+                "startedAt": "2026-12-09T15:41:09.223Z",
+                "durationMs": 18,
+                "events": [
+                  {
+                    "kind": "poll",
+                    "name": "expect",
+                    "startedAt": "2026-12-09T15:41:09.223Z",
+                    "durationMs": 18,
+                    "status": "passed",
+                    "count": 1
+                  }
+                ],
+                "artifacts": [],
+                "source": {
+                  "file": "tests/agent.e2e.ts",
+                  "line": 6,
+                  "column": 44
+                }
+              }
+            ]
+          }
+        ]
+      },
+      {
+        "id": "b089f4ef89525ae9f6a51d6feb61c06178a5ffa66d699b3167d86cf689da3020",
+        "testId": "tests/cart.e2e.ts::adds%20an%20item",
+        "kind": "test",
+        "declarationIndex": 0,
+        "titlePath": [
+          "adds an item"
+        ],
+        "file": "tests/cart.e2e.ts",
+        "source": {
+          "file": "tests/cart.e2e.ts",
+          "line": 3,
+          "column": 1
+        },
+        "targetId": "web",
+        "platform": "web",
+        "agent": "default",
+        "repeat": 0,
+        "tags": [],
+        "selected": false,
+        "status": "skipped",
+        "skip": {
+          "cause": "filtered",
+          "reason": "file not selected by a positional argument"
+        },
+        "attempts": []
+      }
+    ],
+    "errors": [],
+    "summary": {
+      "discovered": 2,
+      "selected": 1,
+      "executed": 1,
+      "passed": 1,
+      "failed": 0,
+      "interrupted": 0,
+      "flaky": 0,
+      "skipped": 0
+    },
+    "limits": {
+      "maxAgentContextBytes": 16384,
+      "maxLedgerBytes": 8192,
+      "maxObservationBytes": 262144,
+      "maxEventsPerStep": 1000,
+      "maxModelTokensPerCall": 64000
+    },
+    "usage": {
+      "discoveredResults": 2,
+      "maxAgentContextBytes": 0,
+      "maxLedgerBytes": 23,
+      "maxObservationBytes": 88,
+      "artifactBytes": 0,
+      "downloads": 0,
+      "events": 15,
+      "modelTokens": 8580,
+      "maxModelCallsInStep": 2,
+      "maxActionStepsInStep": 1,
+      "modelCachedTokens": 0
+    }
+  }
+}
