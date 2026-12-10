@@ -10,6 +10,10 @@ Run `3dfdd1f2-394e-7536-a09e-4dc182d4f0de` · 2026-12-05T10:00:00.000Z · CI · 
 | Tokens | 247.0k in · 4.1k out |
 | agent.act replay | 20% replayed · 0 handed off · 4 missed |
 
+## Cost change
+
+No step costs more or less than in the last 4 run(s).
+
 ## Fixes, ranked by savings (6)
 
 ### 1. agent.act("import contacts.csv and map every column") can never replay: its recording is truncated

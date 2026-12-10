@@ -186,3 +186,93 @@ test('reads a report written by a real e2e run with a live agent step', async ()
   assert.match(step.cacheDetail, /tap button "Put in cart"/);
   assert.ok(Math.abs(step.costUsd - (8400 * 15 + 180 * 75) / 1e6) < 1e-12);
 });
+
+// An agent.act whose instruction embeds a value that changes every run, as `create order ${Date.now()}` does.
+const dynamicRuns = (labels, ci = true) =>
+  labels.map((label, run) =>
+    extractSteps(makeReport(
+      [{ title: 'creates an order', attempts: [[{ api: 'agent.act', label, model: 'small', calls: 3, inTok: 3000, outTok: 50, costUsd: 0.01, actionSteps: 3, cache: { mode: 'missed', reason: 'no-entry', write: 'kept' } }]] }],
+      { run, ci },
+    )),
+  );
+
+test('timestamps, UUIDs and ISO dates in an instruction do not change its step key', () => {
+  const keys = (labels) => new Set(dynamicRuns(labels).map(([r]) => r.key));
+  assert.equal(keys(['create order 1765360800000', 'create order 1765447200000']).size, 1);
+  assert.equal(keys(['open order 3f2a1b4c-9d8e-4f6a-beef-0123456789ab', 'open order 7c1d2e3f-aaaa-4bbb-8ccc-fedcba987654']).size, 1);
+  assert.equal(keys(['book for 2026-12-10T10:00:00.000Z', 'book for 2026-12-11T09:30:00.000Z']).size, 1);
+  assert.equal(keys(['open ticket a3f9c2e1d7', 'open ticket 0b8e44f1c2']).size, 1);
+  assert.equal(keys(['create order 1765360800000', 'cancel order 1765447200000']).size, 2);
+});
+
+test('an instruction that changes every run is flagged act-dynamic-instruction, not act-ci-no-recording', () => {
+  const recs = dynamicRuns(['create order 1765360800000', 'create order 1765447200000', 'create order 1765533600000']);
+  const a = analyze(recs[2], recs.slice(0, 2).flat());
+  const r = rules(a);
+  assert.ok(r.includes('act-dynamic-instruction'), r.join(', '));
+  assert.ok(!r.includes('act-ci-no-recording'));
+  assert.match(a.recommendations.find((x) => x.rule === 'act-dynamic-instruction').fix, /unique\(/);
+});
+
+test('a one-off edit is not a dynamic instruction', () => {
+  const recs = dynamicRuns(['wait 5 seconds', 'wait 10 seconds', 'wait 10 seconds'], false);
+  assert.ok(!rules(analyze(recs[2], recs.slice(0, 2).flat())).includes('act-dynamic-instruction'));
+});
+
+test('two numbered steps in one test are not a dynamic instruction', () => {
+  const step = (label) => ({ api: 'agent.act', label, model: 'small', calls: 1, inTok: 100, outTok: 5, costUsd: 0.001, cache: { mode: 'missed', reason: 'no-entry', write: 'saved' } });
+  const recs = [0, 1, 2].map((run) => extractSteps(makeReport([{ title: 't', attempts: [[step('fill row 1'), step('fill row 2')]] }], { run })));
+  assert.ok(!rules(analyze(recs[2], recs.slice(0, 2).flat())).includes('act-dynamic-instruction'));
+});
+
+test('history written with older step keys is re-keyed on read', async () => {
+  const dir = await mkdtemp(join(tmpdir(), 'e2e-cost-'));
+  const path = join(dir, 'h.jsonl');
+  const recs = dynamicRuns(['create order 1765360800000', 'create order 1765447200000']);
+  for (const [i, run] of recs.entries()) await appendRun(path, run.map((r) => ({ ...r, key: `old-${i}` })), 50);
+  const keys = (await readHistory(path)).map((r) => r.key);
+  assert.deepEqual(keys, [recs[0][0].key, recs[1][0].key]);
+});
+
+test('cost change vs history: new, removed and changed steps, and tests this run skipped', () => {
+  const step = (api, label, line, costUsd) => ({ api, label, line, model: 'big', calls: 1, inTok: 1000, outTok: 10, costUsd, cache: api === 'agent.act' ? { mode: 'missed', reason: 'no-entry', write: 'saved' } : undefined });
+  const base = [0, 1, 2].map((run) => extractSteps(makeReport([
+    { title: 'checks out', attempts: [[step('agent.act', 'add to cart', 5, 0.1), step('agent.act', 'apply coupon', 6, 0.05)]] },
+    { title: 'other shard', file: 'tests/other.e2e.ts', attempts: [[step('agent.act', 'big step', 4, 1)]] },
+  ], { run }))).flat();
+  const current = extractSteps(makeReport([
+    { title: 'checks out', attempts: [[step('agent.act', 'add to cart', 5, 0.3), step('agent.assert', 'the order total is right', 12, 0.4)]] },
+  ], { run: 3 }));
+  const { change } = analyze(current, base);
+  assert.equal(change.baselineRuns, 3);
+  const by = Object.fromEntries(change.steps.map((s) => [s.label, s]));
+  assert.equal(by['the order total is right'].status, 'new');
+  assert.equal(by['apply coupon'].status, 'removed');
+  assert.equal(by['add to cart'].status, 'changed');
+  assert.ok(!('big step' in by), 'a test this run did not run is not a removed step');
+  assert.ok(Math.abs(by['add to cart'].monthlyDeltaUsd - 6) < 1e-9);
+  assert.ok(Math.abs(change.monthlyDeltaUsd - (12 + 6 - 1.5)) < 1e-9);
+  assert.equal(change.steps[0].where, 'tests/checkout.e2e.ts:12'); // biggest change first
+  const md = renderMarkdown(analyze(current, base));
+  assert.match(md, /\*\*\+\$16\.50\/mo\*\* vs the average of the last 3 run\(s\), mostly `tests\/checkout\.e2e\.ts:12`/);
+  assert.equal(analyze(current, []).change, undefined); // nothing to compare with
+});
+
+test('the report says when history-based checks have too few runs', () => {
+  assert.match(renderMarkdown(analyze(current, [])), /start after 3 runs of history \(you have 1\)/);
+  assert.doesNotMatch(renderMarkdown(analyze(current, history)), /you have/);
+});
+
+test('cost change: a chance replay miss is not a change, a step that never missed before is', () => {
+  const live = { api: 'agent.act', label: 'pay', line: 8, model: 'big', calls: 6, inTok: 42000, outTok: 900, costUsd: 0.31, actionSteps: 5, cache: { mode: 'missed', reason: 'target-not-found', write: 'saved' } };
+  const replay = { api: 'agent.act', label: 'pay', line: 8, calls: 0, actionSteps: 5, cache: { mode: 'self-finalized', write: 'kept', replayedActions: 5, totalActions: 5 } };
+  const runs = (steps) => steps.map((s, run) => extractSteps(makeReport([{ title: 'pays', attempts: [[s]] }], { run })));
+  const flaky = runs([live, replay, replay, replay, live]); // replays most runs, missed this one
+  const a = analyze(flaky.at(-1), flaky.slice(0, -1).flat());
+  assert.deepEqual(a.change.steps, []);
+  assert.match(renderMarkdown(a), /No step costs more or less than in the last 4 run\(s\)/);
+  const broken = runs([replay, replay, replay, live]); // always replayed, misses now
+  const [step] = analyze(broken.at(-1), broken.slice(0, -1).flat()).change.steps;
+  assert.equal(step.usualUsd, 0);
+  assert.ok(Math.abs(step.monthlyDeltaUsd - 0.31 * 30) < 1e-9);
+});

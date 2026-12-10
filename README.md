@@ -58,7 +58,7 @@ Cost report  .e2e/cost-report.md
    Top leak  agent.act("import contacts.csv and map every column") can never replay… (save ~$558/mo) tests/import.e2e.ts:6
 ```
 
-Patterns such as cache churn need history, so the report gets sharper from the third run on.
+Patterns such as cache churn need history, so the report gets sharper from the third run on, and says so until then. From the second run on, a **Cost change** section compares the run with the average of the earlier ones, step by step: new steps, removed steps, and steps that cost more or less than usual.
 
 ## What it finds
 
@@ -67,6 +67,7 @@ Every rule maps to a cache outcome or cost signal e2e records, and its fix follo
 | Rule | Trigger | Suggested fix |
 | --- | --- | --- |
 | `act-churn` | An `agent.act` misses or hands off on ≥50% of runs, mostly `target-not-found`, `target-ambiguous` or `end-mismatch` (needs 3+ runs) | Label controls, use `unique()`, or pin the stable part with locators |
+| `act-dynamic-instruction` | An `agent.act` instruction changes every run (a timestamp or ID in the text), so no recording ever matches (needs 3+ runs) | Move the value into a `{placeholder}` param wrapped in `unique()` |
 | `act-truncated` | Recording truncated (50+ actions, long text, undescribed control): it never replays | Split the goal |
 | `act-gap` | Replay stops at a gap (value read off screen, date-derived, mutating tool) | Pass the value via `params`, or split at the gap |
 | `act-no-change` | Step changes nothing visible, so it's never saved | Fold into the next goal, or use locators |
@@ -89,7 +90,7 @@ costReporter({
   pricing: {               // USD per million tokens; wins over e2e's estimate
     'claude-sonnet-5-5': { input: 2, cachedInput: 0.1, cacheWrite: 2.5, output: 10 },
   },
-  budgetUsd: 2,            // adds an "Over budget" row when a run costs more
+  budgetUsd: 2,            // adds an "Over budget" row; to fail CI, use the action's budget-usd or --budget
   history: '.e2e/cost-history.jsonl', // or false
   maxRuns: 50,             // runs of history kept
   markdown: '.e2e/cost-report.md',    // or false
@@ -119,17 +120,43 @@ npx e2e-cost analyze --history cost-history.jsonl --save --format json
 
 ### In CI
 
-CI machines start empty, so persist the history between runs. With GitHub Actions:
+CI machines start empty, so the history has to be carried between runs. On GitHub Actions, the e2e-cost action does that, and posts the report on each pull request:
 
 ```yaml
-- uses: actions/cache@v4
-  with:
-    path: .e2e/cost-history.jsonl
-    key: e2e-cost-${{ github.run_id }}
-    restore-keys: e2e-cost-
-- run: npx e2e run
-- run: cat .e2e/cost-report.md >> "$GITHUB_STEP_SUMMARY"
+on:
+  pull_request:
+  push:
+    branches: [main]
+  schedule:
+    - cron: '0 6 * * 1' # weekly, so main's history outlives GitHub's 7-day cache eviction
+
+permissions:
+  contents: read
+  pull-requests: write # for the comment
+
+jobs:
+  e2e:
+    runs-on: ubuntu-latest
+    env:
+      AI_GATEWAY_API_KEY: ${{ secrets.AI_GATEWAY_API_KEY }} # whatever your agent's model reads
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - uses: pratik-mahalle/e2e-cost@v0.1.3
+        with:
+          command: npx e2e run # the default
+          budget-usd: 5        # optional: fail the job when one run costs more
 ```
+
+The action restores `.e2e/cost-history.jsonl` before the run and saves it after every run that isn't a pull request. Pull requests read their base branch's history but never write it, so the **Cost change** section compares each pull request with `main`, such as "+$40/mo vs the average of the last 12 run(s), mostly `tests/checkout.e2e.ts:12` (new)". The comment is updated on each push, and the report also goes to the job summary. The job fails when e2e fails or the run goes over `budget-usd`.
+
+Each step is compared with its earlier runs that had the same cache outcome, so a chance replay miss doesn't show as a change, but a step that always replayed and now runs live does.
+
+Your `e2e.config.ts` must list `costReporter()`; the action reads the files it writes under `.e2e/` (set `output-dir` if you moved them). In a matrix, give each job its own `key: ${{ matrix.browser }}` so each keeps its own history and comment. GitHub drops caches unused for 7 days; the weekly `schedule` above keeps main's history alive between quiet weeks.
 
 ## How it works
 

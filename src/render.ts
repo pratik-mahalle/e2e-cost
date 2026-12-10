@@ -8,6 +8,10 @@ export function usd(n: number | undefined): string {
   return `$${Math.round(n).toLocaleString('en-US')}`;
 }
 
+function signed(n: number): string {
+  return `${n < 0 ? '−' : '+'}${usd(Math.abs(n))}`;
+}
+
 export function tokens(n: number): string {
   if (n >= 1_000_000) return `${(n / 1_000_000).toFixed(1)}M`;
   if (n >= 1_000) return `${(n / 1_000).toFixed(1)}k`;
@@ -77,6 +81,12 @@ export function renderMarkdown(a: Analysis, options: { maxRows?: number } = {}):
     `Run \`${r.runId}\`${r.startedAt ? ` · ${r.startedAt}` : ''}${r.ci ? ' · CI' : ''} · history: ${a.historyRuns} run(s)`,
     '',
   );
+  if (a.historyRuns < a.minRuns) {
+    lines.push(
+      `> Checks for cache churn, a wrong starting screen and changing instructions start after ${a.minRuns} runs of history (you have ${a.historyRuns}).`,
+      '',
+    );
+  }
   lines.push('| | |', '| --- | --- |');
   lines.push(`| Cost this run | **${usd(r.costUsd)}**${r.unpricedSteps ? ` (+ ${r.unpricedSteps} unpriced step(s))` : ''} |`);
   lines.push(`| Projected monthly | **${usd(a.projectedMonthlyUsd)}** at ${a.runsPerDay} run(s)/day |`);
@@ -92,12 +102,34 @@ export function renderMarkdown(a: Analysis, options: { maxRows?: number } = {}):
   if (r.retryCostUsd > 0) lines.push(`| Spent on retries | ${usd(r.retryCostUsd)} (${pct(r.retryCostUsd, r.costUsd)}) |`);
   lines.push('');
 
+  const change = a.change;
+  if (change && !change.steps.length) {
+    lines.push('## Cost change', '', `No step costs more or less than in the last ${change.baselineRuns} run(s).`, '');
+  } else if (change) {
+    // Name the step that moved the total the most in the total's direction.
+    const top = change.steps.find((s) => Math.sign(s.monthlyDeltaUsd) === Math.sign(change.monthlyDeltaUsd));
+    lines.push('## Cost change', '');
+    lines.push(
+      `**${signed(change.monthlyDeltaUsd)}/mo** vs the average of the last ${change.baselineRuns} run(s)${top ? `, mostly \`${cell(top.where)}\` (${top.status})` : ''}.`,
+      '',
+    );
+    lines.push('| Step | Change | This run | Usual | Per month |', '| --- | --- | ---: | ---: | ---: |');
+    for (const s of change.steps.slice(0, max)) {
+      lines.push(
+        `| \`${s.api}\` ${cell(short(s.label))} <br><sub>\`${cell(s.where)}\`</sub> | ${s.status} | ${usd(s.runUsd)} | ${usd(s.usualUsd)} | ${signed(s.monthlyDeltaUsd)} |`,
+      );
+    }
+    lines.push(
+      '',
+      '<sub>Usual: the average over earlier runs with the same cache outcome (replayed or live), so a chance replay miss is not a change. A step that always replayed and now runs live is.</sub>',
+      '',
+    );
+  }
+
   lines.push(`## Fixes, ranked by savings (${a.recommendations.length})`, '');
   if (a.recommendations.length === 0) {
     lines.push(
-      a.historyRuns < 3
-        ? 'Nothing stands out yet. Patterns such as cache churn need at least 3 runs of history.'
-        : 'Nothing stands out. Your agent steps replay well.',
+      a.historyRuns < a.minRuns ? 'Nothing stands out yet.' : 'Nothing stands out. Your agent steps replay well.',
       '',
     );
   } else {

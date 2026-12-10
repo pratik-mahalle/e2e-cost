@@ -25,3 +25,23 @@ jobs:
       - run: npm run typecheck
       - run: npm test
       - run: npm pack --dry-run
+
+  action:
+    # Runs action.yml itself with a stand-in for e2e, so its cache, comment and budget steps run on GitHub.
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pull-requests: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+          cache: npm
+      - run: npm ci
+      - run: npm run build
+      - uses: ./
+        with:
+          command: node test/action-stand-in.mjs
+          key: self-test
+          budget-usd: '100'

@@ -75,6 +75,8 @@ export interface StepStats {
   writes: Partial<Record<CacheWrite, number>>;
   derived: Record<string, number>;
   ciNoEntry: number;
+  /** Runs that used an instruction no earlier run did. Equals `runs` when the instruction changes every run. */
+  newLabelRuns: number;
   /** The most recent note from e2e on where replay stopped. */
   lastMissDetail?: string;
   vision: number;
@@ -97,11 +99,36 @@ export interface Recommendation {
   monthlySavingsUsd?: number;
 }
 
+export interface StepChange {
+  key: string;
+  where: string;
+  api: string;
+  label: string;
+  /** `new`: no earlier run had it. `removed`: its test ran this time without it. */
+  status: 'new' | 'removed' | 'changed';
+  runUsd: number;
+  /** Its average cost per run over the earlier runs. */
+  usualUsd: number;
+  monthlyDeltaUsd: number;
+}
+
+/** This run against the average of the earlier runs in history: in CI, a pull request against the main branch's runs. */
+export interface CostChange {
+  baselineRuns: number;
+  monthlyDeltaUsd: number;
+  /** Biggest change first; steps that cost the same are left out. */
+  steps: StepChange[];
+}
+
 export interface Analysis {
   run: RunTotals;
   historyRuns: number;
+  /** Runs of history the history-based rules need. */
+  minRuns: number;
   runsPerDay: number;
   projectedMonthlyUsd: number;
+  /** Absent with no earlier run to compare with. */
+  change?: CostChange;
   topTests: TestCost[];
   topSteps: StepStats[];
   recommendations: Recommendation[];
@@ -242,6 +269,7 @@ export function stepStats(history: readonly StepRecord[]): StepStats[] {
       writes: {},
       derived: {},
       ciNoEntry: 0,
+      newLabelRuns: newLabelRuns(list),
       vision: list.filter((r) => r.vision).length,
       passRate: list.filter((r) => r.status === 'passed').length / list.length,
     };
@@ -260,6 +288,20 @@ export function stepStats(history: readonly StepRecord[]): StepStats[] {
     out.push(stats);
   }
   return out.sort((a, b) => b.avgCostPerRunUsd - a.avgCostPerRunUsd);
+}
+
+function newLabelRuns(records: readonly StepRecord[]): number {
+  const byRun = new Map<string, Set<string>>();
+  for (const r of [...records].sort((a, b) => (a.runStartedAt < b.runStartedAt ? -1 : a.runStartedAt > b.runStartedAt ? 1 : 0))) {
+    byRun.set(r.runId, (byRun.get(r.runId) ?? new Set()).add(r.label));
+  }
+  const seen = new Set<string>();
+  let n = 0;
+  for (const labels of byRun.values()) {
+    if ([...labels].some((l) => !seen.has(l))) n += 1;
+    for (const l of labels) seen.add(l);
+  }
+  return n;
 }
 
 function newest(records: readonly StepRecord[]): StepRecord {
@@ -325,6 +367,20 @@ export function recommend(
 
     if (isAct(s.api)) {
       const executions = s.executions;
+      // First: a new instruction every run explains no-entry misses better than any rule below, and it must not get "commit your cache".
+      if (enough && s.newLabelRuns === s.runs) {
+        add({
+          rule: 'act-dynamic-instruction',
+          title: `${name} has a different instruction on every run`,
+          why: 'A value in the instruction (a timestamp, ID or counter) changes each run. The instruction is part of the replay-cache key, so no recording ever matches and the step runs live every time.',
+          fix: 'Move the changing value into a {placeholder} param wrapped in unique(), e.g. agent.act("create an order named {name}", { params: { name: unique(name) } }). A plain param is part of the cache key too, so it would still miss.',
+          where: where(s),
+          stepKey: s.key,
+          monthlyCostUsd: monthly,
+          monthlySavingsUsd: monthly,
+        });
+        continue;
+      }
       const churn = [...CHURN_REASONS].reduce((n, r) => n + (s.reasons[r] ?? 0), 0);
       if (enough && s.missRate !== undefined && s.missRate >= options.churnRate && churn / executions >= options.churnRate / 2) {
         const reason = topReason(s, CHURN_REASONS);
@@ -496,7 +552,8 @@ export function analyze(
 ): Analysis {
   const opts: Required<AnalyzeOptions> = { ...DEFAULTS, ...stripUndefined(options) };
   const currentIds = new Set(current.map((r) => r.runId));
-  const all = [...history.filter((r) => !currentIds.has(r.runId)), ...current];
+  const earlier = history.filter((r) => !currentIds.has(r.runId));
+  const all = [...earlier, ...current];
   const run = runTotals(current);
   // History informs the rates, but only steps that still exist get reported: a renamed step starts a new key.
   const currentKeys = new Set(current.map((r) => r.key));
@@ -504,12 +561,58 @@ export function analyze(
   return {
     run,
     historyRuns: new Set(all.map((r) => r.runId)).size,
+    minRuns: opts.minRuns,
     runsPerDay: opts.runsPerDay,
     projectedMonthlyUsd: run.costUsd * opts.runsPerDay * 30,
+    change: costChange(current, earlier, opts.runsPerDay * 30),
     topTests: testCosts(current),
     topSteps: steps,
     recommendations: recommend(run, steps, opts),
   };
+}
+
+/** Per step key, per run: what the step cost and whether it called a model (a replayed agent.act doesn't). */
+function runCosts(records: readonly StepRecord[]): Map<string, { usd: number; live: boolean }[]> {
+  const byKey = new Map<string, Map<string, { usd: number; live: boolean }>>();
+  for (const r of records) {
+    const runs = byKey.get(r.key) ?? new Map<string, { usd: number; live: boolean }>();
+    const c = runs.get(r.runId) ?? { usd: 0, live: false };
+    runs.set(r.runId, { usd: c.usd + cost(r), live: c.live || r.modelCalls > 0 });
+    byKey.set(r.key, runs);
+  }
+  return new Map([...byKey].map(([key, runs]) => [key, [...runs.values()]]));
+}
+
+const avg = (xs: readonly number[]) => (xs.length ? xs.reduce((a, b) => a + b, 0) / xs.length : 0);
+
+function costChange(current: readonly StepRecord[], baseline: readonly StepRecord[], month: number): CostChange | undefined {
+  const baselineRuns = new Set(baseline.map((r) => r.runId)).size;
+  if (current.length === 0 || baselineRuns === 0) return undefined;
+  const now = new Map(stepStats(current).map((s) => [s.key, s]));
+  const usual = new Map(stepStats(baseline).map((s) => [s.key, s]));
+  // A sharded or filtered run skips whole tests; only a test that ran without a step has removed it.
+  const testOf = (r: StepRecord) => JSON.stringify([r.file, r.titlePath, r.target, r.agent]);
+  const ran = new Set(current.map(testOf));
+  const removed = new Set(baseline.filter((r) => !now.has(r.key) && ran.has(testOf(r))).map((r) => r.key));
+  const steps: StepChange[] = [];
+  const push = (s: StepStats, status: StepChange['status'], runUsd: number, usualUsd: number) => {
+    if (runUsd !== usualUsd) {
+      steps.push({ key: s.key, where: where(s), api: s.api, label: s.label, status, runUsd, usualUsd, monthlyDeltaUsd: (runUsd - usualUsd) * month });
+    }
+  };
+  const nowRuns = runCosts(current);
+  const pastRuns = runCosts(baseline);
+  for (const s of now.values()) {
+    const mine = nowRuns.get(s.key)!;
+    const live = mine.some((c) => c.live);
+    const past = pastRuns.get(s.key) ?? [];
+    // Compare with earlier runs that had the same cache outcome, so a chance replay miss isn't read as a change.
+    const same = past.filter((c) => c.live === live);
+    push(s, past.length ? 'changed' : 'new', avg(mine.map((c) => c.usd)), avg((same.length ? same : past).map((c) => c.usd)));
+  }
+  for (const key of removed) push(usual.get(key)!, 'removed', 0, usual.get(key)!.avgCostPerRunUsd);
+  steps.sort((a, b) => Math.abs(b.monthlyDeltaUsd) - Math.abs(a.monthlyDeltaUsd));
+  return { baselineRuns, monthlyDeltaUsd: steps.reduce((sum, s) => sum + s.monthlyDeltaUsd, 0), steps };
 }
 
 function stripUndefined<T extends object>(o: T): Partial<T> {
