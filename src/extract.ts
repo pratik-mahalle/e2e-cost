@@ -8,10 +8,15 @@ interface Owner {
   agent: string;
 }
 
-/** A stable identity for one agent step across runs. Line numbers are left out so edits above a step don't reset its history. */
+/**
+ * A stable identity for one agent step across runs. Line numbers are left out so edits above a step don't reset its history,
+ * and every word holding a digit (counters, timestamps, ISO dates, UUIDs, hex IDs) becomes `#`, so `order ${Date.now()}` keeps one key.
+ */
 export function stepKey(owner: Owner, api: string, label: string): string {
+  // ponytail: an ID made only of letters (rare) still changes the key.
+  const stable = label.replace(/\b(?=[\w-]*\d)[\w-]+/g, '#');
   return createHash('sha256')
-    .update(JSON.stringify([owner.file, owner.titlePath, owner.target, owner.agent, api, label]))
+    .update(JSON.stringify([owner.file, owner.titlePath, owner.target, owner.agent, api, stable]))
     .digest('hex')
     .slice(0, 16);
 }

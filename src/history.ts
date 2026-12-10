@@ -1,5 +1,6 @@
 import { appendFile, mkdir, readFile, writeFile } from 'node:fs/promises';
 import { dirname } from 'node:path';
+import { stepKey } from './extract.js';
 import type { StepRecord } from './types.js';
 
 /**
@@ -18,7 +19,9 @@ export async function readHistory(path: string): Promise<StepRecord[]> {
   for (const line of text.split('\n')) {
     if (line.trim() === '') continue;
     try {
-      out.push(JSON.parse(line) as StepRecord);
+      const r = JSON.parse(line) as StepRecord;
+      // Re-key so history from before a change to stepKey keeps counting toward the same step.
+      out.push({ ...r, key: stepKey(r, r.api, r.label) });
     } catch {
       // A torn last line from an interrupted write must not lose the rest of the history.
     }

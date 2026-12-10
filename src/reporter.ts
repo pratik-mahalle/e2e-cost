@@ -17,7 +17,10 @@ export interface CostReporterOptions extends AnalyzeOptions {
   markdown?: string | false;
   /** JSON analysis path. Default `<output>/cost-report.json`. `false` skips it. */
   json?: string | false;
-  /** Print a warning row when this run's cost goes over this many USD. */
+  /**
+   * Print a warning row when this run's cost goes over this many USD. It can't fail the run: e2e ignores reporters
+   * for the exit code. To fail CI, use the GitHub Action's `budget-usd` or `e2e-cost analyze --budget`.
+   */
   budgetUsd?: number;
   /** Rows of each table in the Markdown report. Default 10. */
   maxRows?: number;

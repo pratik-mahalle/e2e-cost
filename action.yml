@@ -1,0 +1,66 @@
+name: e2e-cost
+description: Run e2e with the e2e-cost reporter, keep its history across CI runs, and post the cost report on pull requests.
+author: Pratik Mahalle
+branding:
+  icon: dollar-sign
+  color: green
+
+inputs:
+  command:
+    description: Runs your e2e suite. Its e2e.config.ts must list costReporter() in reporters.
+    default: npx e2e run
+  output-dir:
+    description: e2e's output directory, where costReporter() writes by default.
+    default: .e2e
+  budget-usd:
+    description: Fail the step when one run costs more than this many USD. Empty for no budget.
+    default: ''
+  comment:
+    description: Post the cost report on the pull request, as one comment updated on each push. Needs `pull-requests write`.
+    default: 'true'
+  key:
+    description: Set a different one per matrix job (such as the browser or shard), so each keeps its own history and comment.
+    default: ''
+  github-token:
+    description: Token for the pull request comment.
+    default: ${{ github.token }}
+
+runs:
+  using: composite
+  steps:
+    - name: Restore cost history
+      uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+      with:
+        path: ${{ inputs.output-dir }}/cost-history.jsonl
+        key: e2e-cost-${{ inputs.key }}-history-${{ github.run_id }}-${{ github.run_attempt }}
+        restore-keys: e2e-cost-${{ inputs.key }}-history-
+
+    - name: Run e2e
+      id: run
+      shell: bash
+      env:
+        E2E_COMMAND: ${{ inputs.command }}
+      run: |
+        set +e
+        bash -c "$E2E_COMMAND"
+        echo "exit-code=$?" >> "$GITHUB_OUTPUT"
+
+    # Pull requests never save, so each one is compared with its base branch's runs, not with its own earlier pushes.
+    - name: Save cost history
+      if: ${{ !startsWith(github.event_name, 'pull_request') }}
+      uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+      with:
+        path: ${{ inputs.output-dir }}/cost-history.jsonl
+        key: e2e-cost-${{ inputs.key }}-history-${{ github.run_id }}-${{ github.run_attempt }}
+
+    - name: Report cost
+      shell: bash
+      env:
+        OUTPUT_DIR: ${{ inputs.output-dir }}
+        BUDGET_USD: ${{ inputs.budget-usd }}
+        COMMENT: ${{ inputs.comment }}
+        GH_TOKEN: ${{ inputs.github-token }}
+        PR_NUMBER: ${{ github.event.pull_request.number }}
+        E2E_EXIT: ${{ steps.run.outputs.exit-code }}
+        KEY: ${{ inputs.key }}
+      run: bash "$GITHUB_ACTION_PATH/action/finish.sh"
